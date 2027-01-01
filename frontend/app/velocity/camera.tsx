@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { font } from '../../src/theme/tokens';
 import { VelocityOverlay } from '../../src/velocity/components/VelocityOverlay';
 import { saveVideo } from '../../src/velocity/data';
+import { canBurn, exportWithData, hasBurnableReps } from '../../src/velocity/exportWithData';
 import { recordingClock } from '../../src/velocity/recordingClock';
 import { sensorStore, velocityActions, velocityStore, type VelocityTarget } from '../../src/velocity/state';
 import { keepRecording, saveToGallery } from '../../src/velocity/videoFiles';
@@ -127,10 +128,21 @@ export default function VelocityCamera() {
       const video = { uri: keepRecording(tempUri), recordedAt: Date.now() };
       saveVideo(t.setId, video);
       velocityStore.set((s) => ({ videos: { ...s.videos, [t.setId]: video } }));
-      // Also into the phone's gallery; the app keeps its own copy for playback.
-      void saveToGallery(video.uri).then((ok) => {
-        if (!ok) Alert.alert('Not saved to gallery', 'Allow photo access to save set videos to your gallery.');
-      });
+      const rawToGallery = () =>
+        void saveToGallery(video.uri).then((ok) => {
+          if (!ok) Alert.alert('Not saved to gallery', 'Allow photo access to save set videos to your gallery.');
+        });
+      // With auto-export on, the gallery gets the copy with the data burned in
+      // (the raw one stays in the app, and goes to the gallery only if the
+      // export fails). Otherwise the raw recording goes there, as before.
+      if (velocityStore.get().autoExport && canBurn && hasBurnableReps(t.setId)) {
+        const load = t.weightText ? `${t.weightText} ${t.unit}` : '';
+        void exportWithData(t.setId, { exercise: t.exerciseName, load }).then((r) => {
+          if (r.state === 'failed') rawToGallery();
+        });
+      } else {
+        rawToGallery();
+      }
       router.replace({ pathname: '/velocity/video/[setId]', params: { setId: t.setId } });
     } catch (e) {
       Alert.alert('Could not save the video', e instanceof Error ? e.message : String(e));

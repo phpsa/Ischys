@@ -3,22 +3,29 @@
  * (each rep appears at the moment it happened). Share the raw video, or delete it.
  */
 import { useEvent } from 'expo';
-import { File, Paths } from 'expo-file-system';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { VideoView, useVideoPlayer } from 'expo-video';
-import { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { burnVelocity, canBurn } from '../../../modules/velo-burn';
 import { font } from '../../../src/theme/tokens';
-import { burnFileName, burnReps } from '../../../src/velocity/burn';
+import { burnReps } from '../../../src/velocity/burn';
 import { VelocityOverlay } from '../../../src/velocity/components/VelocityOverlay';
 import { saveVideo } from '../../../src/velocity/data';
+import { canBurn, exportWithData } from '../../../src/velocity/exportWithData';
 import type { VelocityRep } from '../../../src/velocity/logic';
 import { velocityStore } from '../../../src/velocity/state';
-import { deleteVideoFile, saveToGallery } from '../../../src/velocity/videoFiles';
+import { deleteVideoFile } from '../../../src/velocity/videoFiles';
+
+const shareFile = async (uri: string) => {
+  try {
+    if (!(await Sharing.isAvailableAsync())) throw new Error('Sharing is not available on this device.');
+    await Sharing.shareAsync(uri, { mimeType: 'video/mp4', dialogTitle: 'Share set video' });
+  } catch (e) {
+    Alert.alert('Could not share', e instanceof Error ? e.message : String(e));
+  }
+};
 
 export default function VelocityVideo() {
   const router = useRouter();
@@ -28,7 +35,7 @@ export default function VelocityVideo() {
   const video = velocityStore.use((s) => s.videos[setId]);
   const reps = velocityStore.use((s) => s.reps[setId]);
   const target = velocityStore.use((s) => s.target);
-  const [exporting, setExporting] = useState(false);
+  const status = velocityStore.use((s) => s.exports[setId]);
 
   if (!video) {
     return (
@@ -41,48 +48,40 @@ export default function VelocityVideo() {
     );
   }
 
-  const share = async () => {
-    try {
-      if (!(await Sharing.isAvailableAsync())) throw new Error('Sharing is not available on this device.');
-      await Sharing.shareAsync(video.uri, { mimeType: 'video/mp4', dialogTitle: 'Share set video' });
-    } catch (e) {
-      Alert.alert('Could not share', e instanceof Error ? e.message : String(e));
-    }
-  };
-
   const exercise = target && target.setId === setId ? target.exerciseName : '';
   const marks = burnReps(reps ?? []);
+  const running = status?.state === 'running';
 
   // A new MP4 with the velocity card drawn into every frame, saved to the
-  // gallery and offered for sharing. The app's own copy stays as it was.
-  const exportWithData = async () => {
-    if (exporting) return;
-    setExporting(true);
-    const out = new File(Paths.cache, burnFileName());
-    try {
-      const uri = await burnVelocity(video.uri, out.uri, { exercise, load: '', reps: marks });
-      const saved = await saveToGallery(uri);
+  // gallery. The app's own copy stays as it was. The same export runs by
+  // itself after a recording when auto-export is on.
+  const exportNow = async () => {
+    if (running) return;
+    const r = await exportWithData(setId, { exercise, load: '' });
+    if (r.state === 'failed') Alert.alert('Could not export', r.message);
+    else if (r.state === 'done')
       Alert.alert(
-        saved ? 'Saved to gallery' : 'Exported',
-        saved
+        r.inGallery ? 'Saved to gallery' : 'Exported',
+        r.inGallery
           ? 'The video with the velocity data is in your gallery.'
           : 'Allow photo access to save it to your gallery. You can still share it.',
         [
           { text: 'Done', style: 'cancel' },
-          {
-            text: 'Share',
-            onPress: () => {
-              void Sharing.shareAsync(uri, { mimeType: 'video/mp4', dialogTitle: 'Share set video' }).catch(() => undefined);
-            },
-          },
+          { text: 'Share', onPress: () => void shareFile(r.uri) },
         ],
       );
-    } catch (e) {
-      Alert.alert('Could not export', e instanceof Error ? e.message : String(e));
-    } finally {
-      setExporting(false);
-    }
   };
+
+  const note =
+    status?.state === 'running'
+      ? 'Adding the velocity data…'
+      : status?.state === 'done'
+        ? status.inGallery
+          ? 'Saved with data to your gallery'
+          : 'Exported with data (not in gallery: allow photo access)'
+        : status?.state === 'failed'
+          ? `Export failed: ${status.message}`
+          : null;
 
   const remove = () =>
     Alert.alert('Delete this video?', 'The reps and velocity stay on the set.', [
@@ -121,19 +120,29 @@ export default function VelocityVideo() {
         </Pressable>
       </View>
       <View style={[styles.actions, { paddingTop: insets.top + 8 }]}>
+        {canBurn && status?.state === 'done' ? (
+          <Pressable style={styles.action} onPress={() => void shareFile(status.uri)}>
+            <Text style={styles.actionText}>Share with data</Text>
+          </Pressable>
+        ) : null}
         {canBurn && marks.length > 0 ? (
-          <Pressable style={styles.action} onPress={exportWithData} disabled={exporting}>
-            {exporting ? (
+          <Pressable style={styles.action} onPress={exportNow} disabled={running}>
+            {running ? (
               <View style={styles.busy}>
                 <ActivityIndicator size="small" color="#fff" />
                 <Text style={styles.actionText}>Exporting…</Text>
               </View>
             ) : (
-              <Text style={styles.actionText}>Export with data</Text>
+              <Text style={styles.actionText}>{status?.state === 'done' ? 'Export again' : 'Export with data'}</Text>
             )}
           </Pressable>
         ) : null}
-        <Pressable style={styles.action} onPress={share}>
+        {note ? (
+          <Text style={[styles.note, status?.state === 'failed' && { color: '#FF4D4D' }]} numberOfLines={3}>
+            {note}
+          </Text>
+        ) : null}
+        <Pressable style={styles.action} onPress={() => void shareFile(video.uri)}>
           <Text style={styles.actionText}>{canBurn ? 'Share raw video' : 'Share video'}</Text>
         </Pressable>
         <Pressable style={styles.action} onPress={remove}>
@@ -178,4 +187,13 @@ const styles = StyleSheet.create({
   action: { backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 },
   actionText: { color: '#fff', fontFamily: font.bodyMedium, fontSize: 14 },
   busy: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  note: {
+    color: '#fff',
+    fontFamily: font.bodyRegular,
+    fontSize: 12,
+    maxWidth: 220,
+    textAlign: 'right',
+    textShadowColor: '#000',
+    textShadowRadius: 4,
+  },
 });

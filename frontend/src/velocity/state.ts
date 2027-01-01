@@ -67,6 +67,10 @@ export type VelocityState = {
   stopped: Record<string, string>;
   /** Bumped whenever a tested 1RM changes, so screens showing one reload it. */
   oneRmVersion: number;
+  /** After each camera recording, export a copy with the velocity card burned in. */
+  autoExport: boolean;
+  /** Exports with data, by set id, while running and once finished. */
+  exports: Record<string, ExportStatus>;
 };
 
 const STOP_KEY = 'velocity.stop';
@@ -89,6 +93,15 @@ export function setVelocityStop(cfg: VelocityStop): void {
 }
 
 const TIMEOUT_KEY = 'velocity.endSetTimeoutSec';
+const AUTO_EXPORT_KEY = 'velocity.autoExportWithData';
+
+function loadAutoExport(): boolean {
+  try {
+    return Storage.getItemSync(AUTO_EXPORT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 function loadTimeout(): number {
   try {
@@ -109,7 +122,19 @@ export const velocityStore = createStore<VelocityState>({
   velocityStop: loadStop(),
   stopped: {},
   oneRmVersion: 0,
+  autoExport: loadAutoExport(),
+  exports: {},
 });
+
+export type ExportStatus =
+  | { state: 'running' }
+  | { state: 'done'; uri: string; inGallery: boolean }
+  | { state: 'failed'; message: string };
+
+export function setAutoExport(on: boolean): void {
+  velocityStore.set({ autoExport: on });
+  kv.set(AUTO_EXPORT_KEY, on ? '1' : '0');
+}
 
 export function setTimeoutSec(sec: number): void {
   velocityStore.set({ timeoutSec: sec });

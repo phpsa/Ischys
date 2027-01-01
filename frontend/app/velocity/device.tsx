@@ -7,13 +7,15 @@ import { useThemed } from '../../src/theme/ThemeProvider';
 import { ScreenHeader } from '../../src/velocity/components/ScreenHeader';
 import { FLOOR_OPTIONS, LOSS_OPTIONS, TIMEOUT_OPTIONS } from '../../src/velocity/logic';
 import { sensor } from '../../src/velocity/sensor';
-import { sensorStore, setTimeoutSec, setVelocityStop, velocityStore } from '../../src/velocity/state';
+import { canBurn } from '../../src/velocity/exportWithData';
+import { sensorStore, setAutoExport, setTimeoutSec, setVelocityStop, velocityStore } from '../../src/velocity/state';
 
 export default function VelocityDevice() {
   useThemed();
   const s = sensorStore.use((x) => x);
   const timeout = velocityStore.use((x) => x.timeoutSec);
   const stop = velocityStore.use((x) => x.velocityStop);
+  const autoExport = velocityStore.use((x) => x.autoExport);
 
   useEffect(() => {
     sensor.init();
@@ -161,6 +163,32 @@ export default function VelocityDevice() {
               ? `Buzzes and shows RACK IT when a rep is slower than ${stop.floor.toFixed(2)} m/s.`
               : 'Autoregulate sets by bar speed: stop at a % velocity loss, or below a speed floor.'}
           {stop.mode !== 'off' ? ' Warm-ups are never stopped.' : ''}
+        </Text>
+
+        <Text style={styles.section}>Camera: export with data</Text>
+        <View style={styles.chips}>
+          {(
+            [
+              [false, 'Off'],
+              [true, 'After every recording'],
+            ] as const
+          ).map(([on, label]) => (
+            <Pressable
+              key={label}
+              style={[styles.chip, autoExport === on && styles.chipOn]}
+              onPress={() => setAutoExport(on)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: autoExport === on }}
+            >
+              <Text style={[styles.chipText, autoExport === on && styles.chipTextOn]}>{label}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <Text style={styles.muted}>
+          {autoExport
+            ? 'When a recorded set ends, a copy with the velocity card burned in is made and saved to your gallery instead of the plain video. It takes about as long as the clip. The plain video stays in the app.'
+            : 'Recorded sets go to your gallery as plain video. You can still export a copy with the data from the set video screen.'}
+          {canBurn ? '' : ' Works in the Android app only.'}
         </Text>
       </ScrollView>
     </View>
