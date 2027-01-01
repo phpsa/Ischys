@@ -11,6 +11,7 @@ Adds RepOne sensor velocity tracking and set video to Ischys.
 - **Camera** (`/velocity/camera`): records the next set with a live overlay, stops by itself when the set ends, then opens playback.
 - **Playback** (`/velocity/video/[setId]`): each rep's velocity appears at the moment it happened. You can share or delete the video.
 - **Export with data** (Android): re-encodes the set video with the velocity card burned into every frame (local module `modules/velo-burn`, Media3 Transformer, same Media3 version as expo-video), saves it to the gallery and offers to share it.
+- **CSV / JSON export** (Settings → export): CSV rows gain velocity columns after `rpe` (kept reps, mean velocity avg / best / first / last, loss %, peak-end, peak, ROM, PKH, and each rep's mean and peak velocity separated by `;`), blank for sets without sensor reps. JSON sets with reps gain a `velocity` object: the summary plus every rep as the sensor sent it, thrown-out and misread reps marked (`src/velocity/exportVelocity.ts`). Import reads past both; velocity isn't restored.
 - **Gallery**: each finished recording is also saved to the phone's gallery / photo roll (write-only access on Android, the same way Ischys saves share images). The app keeps its own copy for playback.
 - **Demo sensor** in the sensor screen, to try the flow without hardware.
 - **25 kg bar** added to Bar & plates (`src/domain/plateMath.ts`).
