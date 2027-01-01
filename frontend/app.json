@@ -49,7 +49,14 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.BLUETOOTH",
+        "android.permission.BLUETOOTH_ADMIN",
+        "android.permission.BLUETOOTH_CONNECT",
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -122,6 +129,40 @@
     "locales": {
       "en": "./locales/en.json",
       "zh-Hans": "./locales/zh-Hans.json"
-    }
+    },
+    "extra": {
+      "eas": {
+        "build": {
+          "experimental": {
+            "ios": {
+              "appExtensions": [
+                {
+                  "bundleIdentifier": "app.ischys.mobile.widget",
+                  "targetName": "ischyswidget",
+                  "entitlements": {
+                    "com.apple.security.application-groups": [
+                      "group.app.ischys.mobile"
+                    ]
+                  }
+                },
+                {
+                  "bundleIdentifier": "app.ischys.mobile.watch",
+                  "targetName": "ischyswatch",
+                  "entitlements": {
+                    "com.apple.developer.healthkit": true,
+                    "com.apple.security.application-groups": [
+                      "group.app.ischys.mobile"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "projectId": "d7f459d6-c4a0-48c5-8c8b-6068ccc20edb"
+      },
+      "router": {}
+    },
+    "owner": "vxdhost"
   }
 }
