@@ -29,6 +29,8 @@ import { Vibration } from 'react-native';
 import { addRep, keptCount, secondsToClose, shouldClose, summarize, toggleExcluded, velocityStopHit } from './logic';
 import { recordingClock } from './recordingClock';
 import { sensor } from './sensor';
+import { say } from './speak';
+import { callout } from './voice';
 import { getMvt, velocityActions, velocityStore, type VelocityTarget } from './state';
 
 type Args = {
@@ -106,17 +108,19 @@ export function useWorkoutVelocity({ enabled, workoutId, exercises, unit, onReps
       // Velocity stop: once per set, not on warm-ups.
       const st = velocityStore.get();
       const set = findSet(target);
-      if (set && set.type !== 'warmup' && !st.stopped[target.setId]) {
-        const why = velocityStopHit(reps, st.velocityStop);
-        if (why) {
-          velocityStore.set((s) => ({ stopped: { ...s.stopped, [target.setId]: why } }));
-          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
-          Vibration.vibrate([0, 400, 150, 400]);
-          if (st.velocityStop.endSet) {
-            const done = target;
-            setLiveBoth(null);
-            handlers.current.onComplete(done.exerciseId, done.setId);
-          }
+      const why =
+        set && set.type !== 'warmup' && !st.stopped[target.setId] ? velocityStopHit(reps, st.velocityStop) : null;
+      // Spoken callout: this rep's speed, and "stop" when it fired the velocity stop.
+      const words = callout(st.voice, reps, !!why, st.velocityStop);
+      if (words) say(words, !!why);
+      if (why) {
+        velocityStore.set((s) => ({ stopped: { ...s.stopped, [target.setId]: why } }));
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+        Vibration.vibrate([0, 400, 150, 400]);
+        if (st.velocityStop.endSet) {
+          const done = target;
+          setLiveBoth(null);
+          handlers.current.onComplete(done.exerciseId, done.setId);
         }
       }
     });

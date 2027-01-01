@@ -15,6 +15,7 @@ import {
   type VelocityStop,
 } from './logic';
 import { createStore } from './tinyStore';
+import { parseVoiceMode, type VoiceMode } from './voice';
 
 export type SensorStatus = 'bluetoothOff' | 'disconnected' | 'scanning' | 'connecting' | 'connected' | 'reconnecting';
 
@@ -69,6 +70,8 @@ export type VelocityState = {
   oneRmVersion: number;
   /** After each camera recording, export a copy with the velocity card burned in. */
   autoExport: boolean;
+  /** Spoken callouts during a set. */
+  voice: VoiceMode;
   /** Exports with data, by set id, while running and once finished. */
   exports: Record<string, ExportStatus>;
 };
@@ -94,6 +97,16 @@ export function setVelocityStop(cfg: VelocityStop): void {
 
 const TIMEOUT_KEY = 'velocity.endSetTimeoutSec';
 const AUTO_EXPORT_KEY = 'velocity.autoExportWithData';
+
+const VOICE_KEY = 'velocity.voice';
+
+function loadVoice(): VoiceMode {
+  try {
+    return parseVoiceMode(Storage.getItemSync(VOICE_KEY));
+  } catch {
+    return 'off';
+  }
+}
 
 function loadAutoExport(): boolean {
   try {
@@ -123,6 +136,7 @@ export const velocityStore = createStore<VelocityState>({
   stopped: {},
   oneRmVersion: 0,
   autoExport: loadAutoExport(),
+  voice: loadVoice(),
   exports: {},
 });
 
@@ -130,6 +144,11 @@ export type ExportStatus =
   | { state: 'running' }
   | { state: 'done'; uri: string; inGallery: boolean; galleryError?: string }
   | { state: 'failed'; message: string };
+
+export function setVoice(mode: VoiceMode): void {
+  velocityStore.set({ voice: mode });
+  kv.set(VOICE_KEY, mode);
+}
 
 export function setAutoExport(on: boolean): void {
   velocityStore.set({ autoExport: on });

@@ -8,7 +8,8 @@ import { ScreenHeader } from '../../src/velocity/components/ScreenHeader';
 import { FLOOR_OPTIONS, LOSS_OPTIONS, TIMEOUT_OPTIONS } from '../../src/velocity/logic';
 import { sensor } from '../../src/velocity/sensor';
 import { canBurn } from '../../src/velocity/exportWithData';
-import { sensorStore, setAutoExport, setTimeoutSec, setVelocityStop, velocityStore } from '../../src/velocity/state';
+import { say } from '../../src/velocity/speak';
+import { sensorStore, setAutoExport, setTimeoutSec, setVelocityStop, setVoice, velocityStore } from '../../src/velocity/state';
 
 export default function VelocityDevice() {
   useThemed();
@@ -16,6 +17,7 @@ export default function VelocityDevice() {
   const timeout = velocityStore.use((x) => x.timeoutSec);
   const stop = velocityStore.use((x) => x.velocityStop);
   const autoExport = velocityStore.use((x) => x.autoExport);
+  const voice = velocityStore.use((x) => x.voice);
 
   useEffect(() => {
     sensor.init();
@@ -163,6 +165,44 @@ export default function VelocityDevice() {
               ? `Buzzes and shows RACK IT when a rep is slower than ${stop.floor.toFixed(2)} m/s.`
               : 'Autoregulate sets by bar speed: stop at a % velocity loss, or below a speed floor.'}
           {stop.mode !== 'off' ? ' Warm-ups are never stopped.' : ''}
+        </Text>
+
+        <Text style={styles.section}>Voice</Text>
+        <View style={styles.chips}>
+          {(
+            [
+              ['off', 'Off'],
+              ['stop', 'Stop warning'],
+              ['reps', 'Every rep + stop'],
+            ] as const
+          ).map(([mode, label]) => (
+            <Pressable
+              key={mode}
+              style={[styles.chip, voice === mode && styles.chipOn]}
+              onPress={() => setVoice(mode)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: voice === mode }}
+            >
+              <Text style={[styles.chipText, voice === mode && styles.chipTextOn]}>{label}</Text>
+            </Pressable>
+          ))}
+          {voice !== 'off' ? (
+            <Pressable
+              style={styles.chip}
+              onPress={() => say(voice === 'reps' ? '0.72. Stop. 22 percent slower.' : 'Stop. 22 percent slower.', true)}
+              accessibilityRole="button"
+            >
+              <Text style={styles.chipText}>▶ Test</Text>
+            </Pressable>
+          ) : null}
+        </View>
+        <Text style={styles.muted}>
+          {voice === 'reps'
+            ? 'Says each rep\'s mean velocity as it lands ("0.72"), and "Stop" with the loss when the velocity stop fires.'
+            : voice === 'stop'
+              ? 'Says "Stop" with the loss when the velocity stop fires (needs the velocity stop on).'
+              : 'Spoken callouts through the speaker or your earbuds, using the phone\'s text-to-speech voice.'}
+          {voice !== 'off' ? ' Music keeps playing underneath.' : ''}
         </Text>
 
         <Text style={styles.section}>Camera: export with data</Text>
