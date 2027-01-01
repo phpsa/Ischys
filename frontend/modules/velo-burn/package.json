@@ -1,0 +1,8 @@
+{
+  "name": "velo-burn",
+  "version": "0.1.0",
+  "description": "Burns the velocity card into a set video (Android, Media3 Transformer)",
+  "main": "index.ts",
+  "author": "Ischys",
+  "license": "MIT"
+}

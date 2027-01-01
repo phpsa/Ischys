@@ -1,0 +1,24 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'app.ischys'
+version = '0.1.0'
+
+android {
+  namespace "app.ischys.veloburn"
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+  }
+}
+
+dependencies {
+  // Must match expo-video's Media3 (node_modules/expo-video/android/build.gradle):
+  // mixed Media3 versions break at run time.
+  def media3 = "1.9.0"
+  implementation "androidx.media3:media3-common:${media3}"
+  implementation "androidx.media3:media3-effect:${media3}"
+  implementation "androidx.media3:media3-transformer:${media3}"
+}
