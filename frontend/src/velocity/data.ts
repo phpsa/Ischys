@@ -6,8 +6,8 @@
  * migrations. Rows are keyed by workout_sets.id; a deleted set leaves an
  * orphan row, which is harmless and never read.
  *
- * Set reps go out with the CSV / JSON export (exportVelocity.ts); an import
- * doesn't restore them.
+ * Set reps go out with the CSV / JSON export (exportVelocity.ts); a JSON
+ * import restores them (exportRepo.ts). Videos aren't exported.
  */
 import { currentConnection } from '../db/client';
 import type { VbtSet } from './history';
@@ -52,6 +52,11 @@ function conn() {
     ready.add(c.fileName);
   }
   return c.expo;
+}
+
+/** Creates the velocity tables in the current profile if they are missing. */
+export function ensureVeloTables(): void {
+  conn();
 }
 
 type Row = { set_id: string; reps: string; video_uri: string | null; video_at: number | null };

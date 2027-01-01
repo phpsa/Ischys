@@ -27,7 +27,8 @@ import { activeProfile, profileCount } from '../lib/activeProfile';
 import { exportFileStem } from '../domain/profiles';
 import { getProfile } from './profilesRepo';
 import { t } from '../i18n/t';
-import { parseStoredReps } from '../velocity/exportVelocity';
+import { ensureVeloTables } from '../velocity/data';
+import { parseStoredReps, repsFromJson } from '../velocity/exportVelocity';
 import type { VelocityRep } from '../velocity/logic';
 
 type FullSet = {
@@ -484,6 +485,8 @@ async function importJsonBackup(text: string): Promise<ImportResult> {
   const countWarmups = await getCountWarmups();
   const currentBw = await getBodyweightKg();
   let duplicatesSkipped = 0;
+  // Velocity reps are written inside the transaction; their table must exist first.
+  ensureVeloTables();
 
   // One real transaction, as the CSV import: all of the restore, or none.
   await atomically(async (tx) => {
@@ -546,8 +549,9 @@ async function importJsonBackup(text: string): Promise<ImportResult> {
           const ps = readJsonSet(psets[j]);
           const { done, weight, reps } = ps;
           const type = ps.type as SetType;
+          const setId = newId();
           await tx.insert(schema.workoutSets).values({
-            id: newId(),
+            id: setId,
             workoutExerciseId: weId,
             position: j,
             type,
@@ -560,6 +564,13 @@ async function importJsonBackup(text: string): Promise<ImportResult> {
             completedAt: done ? startedAt : null,
             updatedAt: nowMs(),
           });
+          // The set's velocity-sensor reps, when the backup has them.
+          const velReps = repsFromJson((psets[j] as { velocity?: unknown }).velocity);
+          if (velReps.length) {
+            await tx.run(
+              sql`INSERT OR REPLACE INTO velo_sets (set_id, reps, updated_at) VALUES (${setId}, ${JSON.stringify(velReps)}, ${nowMs()})`,
+            );
+          }
           allSets.push({ type, weight, reps, done });
           setsImported++;
         }

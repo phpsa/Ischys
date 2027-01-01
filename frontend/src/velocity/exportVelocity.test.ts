@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import { parseCsv, parseWorkoutCsv, toWorkoutCsv, CSV_COLUMNS } from '../data/workoutCsv.ts';
 import { toBackupJson } from '../data/backupJson.ts';
-import { parseStoredReps, VELOCITY_CSV_COLUMNS, velocityCsvCells, velocityJson } from './exportVelocity.ts';
+import { parseStoredReps, repsFromJson, VELOCITY_CSV_COLUMNS, velocityCsvCells, velocityJson } from './exportVelocity.ts';
 import type { VelocityRep } from './logic.ts';
 
 const rep = (n: number, mean: number, extra: Partial<VelocityRep> = {}): VelocityRep => ({
@@ -89,6 +89,22 @@ test('JSON backup adds velocity only to sets that have it', () => {
   const sets = JSON.parse(text).workouts[0].exercises[0].sets;
   assert.equal(sets[0].velocity.reps.length, 4);
   assert.equal('velocity' in sets[1], false);
+});
+
+test('JSON velocity reads back as the same reps', () => {
+  const withVideo = [rep(1, 0.8, { videoTime: 2.5 }), rep(2, 0.7, { excluded: true })];
+  const back = repsFromJson(JSON.parse(JSON.stringify(velocityJson(withVideo))));
+  assert.deepEqual(back, withVideo);
+});
+
+test('malformed JSON velocity reads as no reps, bad reps are dropped', () => {
+  assert.deepEqual(repsFromJson(undefined), []);
+  assert.deepEqual(repsFromJson({ reps: 'x' }), []);
+  const back = repsFromJson({ reps: [null, { n: 1 }, { n: 2, mean_velocity: 0.6, at: 'nope' }] });
+  assert.equal(back.length, 1);
+  assert.equal(back[0].meanVelocity, 0.6);
+  assert.equal(back[0].at, 0);
+  assert.equal(back[0].peakVelocity, 0);
 });
 
 test('a damaged stored reps cell reads as none', () => {

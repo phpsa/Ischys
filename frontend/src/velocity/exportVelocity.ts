@@ -107,6 +107,43 @@ export function velocityJson(reps: readonly VelocityRep[] | undefined): JsonVelo
   };
 }
 
+const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+
+/**
+ * The reps of a backup set's `velocity` object, as stored against a set: the
+ * inverse of `velocityJson`. The summary is read past (it is derived again).
+ * A rep without a mean velocity is dropped; anything malformed reads as no reps.
+ */
+export function repsFromJson(v: unknown): VelocityRep[] {
+  if (v === null || typeof v !== 'object') return [];
+  const list = (v as { reps?: unknown }).reps;
+  if (!Array.isArray(list)) return [];
+  const out: VelocityRep[] = [];
+  for (const raw of list) {
+    if (raw === null || typeof raw !== 'object') continue;
+    const r = raw as Record<string, unknown>;
+    const mean = num(r.mean_velocity);
+    if (mean === null) continue;
+    const n = num(r.n) ?? out.length + 1;
+    const at = typeof r.at === 'string' ? Date.parse(r.at) : NaN;
+    const videoTime = num(r.video_time_s);
+    const rep: VelocityRep = {
+      deviceRepId: n,
+      repNumber: n,
+      meanVelocity: mean,
+      peakVelocity: num(r.peak_velocity) ?? 0,
+      romMm: num(r.rom_mm) ?? 0,
+      peakHeight: num(r.peak_height_mm) ?? 0,
+      duration: num(r.duration) ?? 0,
+      at: Number.isNaN(at) ? 0 : at,
+    };
+    if (videoTime !== null) rep.videoTime = videoTime;
+    if (r.excluded === true) rep.excluded = true;
+    out.push(rep);
+  }
+  return out;
+}
+
 /** Parse a velo_sets.reps cell; a damaged one reads as no reps. */
 export function parseStoredReps(text: string): VelocityRep[] {
   try {

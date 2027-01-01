@@ -16,7 +16,7 @@ import { saveVideo } from '../../src/velocity/data';
 import { canBurn, exportWithData, hasBurnableReps } from '../../src/velocity/exportWithData';
 import { recordingClock } from '../../src/velocity/recordingClock';
 import { sensorStore, velocityActions, velocityStore, type VelocityTarget } from '../../src/velocity/state';
-import { keepRecording, saveToGallery } from '../../src/velocity/videoFiles';
+import { keepRecording, saveToGalleryResult } from '../../src/velocity/videoFiles';
 
 const fmt = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 
@@ -129,8 +129,8 @@ export default function VelocityCamera() {
       saveVideo(t.setId, video);
       velocityStore.set((s) => ({ videos: { ...s.videos, [t.setId]: video } }));
       const rawToGallery = () =>
-        void saveToGallery(video.uri).then((ok) => {
-          if (!ok) Alert.alert('Not saved to gallery', 'Allow photo access to save set videos to your gallery.');
+        void saveToGalleryResult(video.uri).then((r) => {
+          if (!r.ok) Alert.alert('Not saved to gallery', r.message);
         });
       // With auto-export on, the gallery gets the copy with the data burned in
       // (the raw one stays in the app, and goes to the gallery only if the

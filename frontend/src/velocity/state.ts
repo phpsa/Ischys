@@ -128,7 +128,7 @@ export const velocityStore = createStore<VelocityState>({
 
 export type ExportStatus =
   | { state: 'running' }
-  | { state: 'done'; uri: string; inGallery: boolean }
+  | { state: 'done'; uri: string; inGallery: boolean; galleryError?: string }
   | { state: 'failed'; message: string };
 
 export function setAutoExport(on: boolean): void {

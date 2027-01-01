@@ -8,7 +8,7 @@ import { File, Paths } from 'expo-file-system';
 import { burnVelocity, canBurn } from '../../modules/velo-burn';
 import { burnFileName, burnReps } from './burn';
 import { velocityStore, type ExportStatus } from './state';
-import { saveToGallery } from './videoFiles';
+import { saveToGalleryResult } from './videoFiles';
 
 export { canBurn };
 
@@ -43,7 +43,8 @@ export async function exportWithData(
   try {
     const out = new File(Paths.cache, burnFileName());
     const uri = await burnVelocity(video.uri, out.uri, { exercise: info.exercise, load: info.load, reps: marks });
-    status = { state: 'done', uri, inGallery: await saveToGallery(uri) };
+    const g = await saveToGalleryResult(uri);
+    status = g.ok ? { state: 'done', uri, inGallery: true } : { state: 'done', uri, inGallery: false, galleryError: g.message };
   } catch (e) {
     status = { state: 'failed', message: e instanceof Error ? e.message : String(e) };
   }

@@ -64,7 +64,7 @@ export default function VelocityVideo() {
         r.inGallery ? 'Saved to gallery' : 'Exported',
         r.inGallery
           ? 'The video with the velocity data is in your gallery.'
-          : 'Allow photo access to save it to your gallery. You can still share it.',
+          : `It couldn't go to your gallery (${r.galleryError ?? 'unknown error'}). You can still share it.`,
         [
           { text: 'Done', style: 'cancel' },
           { text: 'Share', onPress: () => void shareFile(r.uri) },
@@ -78,7 +78,7 @@ export default function VelocityVideo() {
       : status?.state === 'done'
         ? status.inGallery
           ? 'Saved with data to your gallery'
-          : 'Exported with data (not in gallery: allow photo access)'
+          : `Exported with data, not in gallery: ${status.galleryError ?? 'unknown error'}`
         : status?.state === 'failed'
           ? `Export failed: ${status.message}`
           : null;
