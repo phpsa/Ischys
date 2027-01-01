@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Ischys",
+    "name": "RepOne VBT",
     "slug": "ischys",
     "scheme": "ischys",
     "version": "4.11.1",
@@ -33,7 +33,7 @@
       }
     },
     "android": {
-      "package": "app.ischys.mobile",
+      "package": "nz.velotrack.reponevbt",
       "versionCode": 22,
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
@@ -60,7 +60,12 @@
       "./plugins/withAndroidBackupRules",
       "@bacons/apple-targets",
       "expo-router",
-      ["expo-secure-store", { "configureAndroidBackup": false }],
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": false
+        }
+      ],
       "expo-font",
       "expo-video",
       [
@@ -93,6 +98,21 @@
               "es"
             ]
           }
+        }
+      ],
+      [
+        "react-native-ble-plx",
+        {
+          "isBackgroundEnabled": false,
+          "bluetoothAlwaysPermission": "RepOne VBT connects to your RepOne sensor to log bar velocity for each rep."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "RepOne VBT records your sets so you can review each rep with its velocity.",
+          "microphonePermission": "RepOne VBT records sound with your set videos.",
+          "recordAudioAndroid": true
         }
       ]
     ],

@@ -13,7 +13,7 @@ import { haptics } from '../lib/haptics';
 import { openProfileSwitcher } from '../lib/profileSwitcherStore';
 import { accentA, color, themed } from '../theme/tokens';
 import { textScale } from '../theme/textScale';
-import { HistoryIcon, HomeIcon, ProfileIcon } from './icons';
+import { DumbbellIcon, HistoryIcon, HomeIcon, ProfileIcon } from './icons';
 import { ProfileAvatar } from './ProfileAvatar';
 import { useThemed } from '../theme/ThemeProvider';
 import { profileNameLabel } from '../i18n/defaultLabels';
@@ -27,9 +27,11 @@ type TabBarProps = {
   };
 };
 
-const TABS: Record<string, { label: string; Icon: typeof HomeIcon }> = {
+const TABS: Record<string, { label: string; Icon: typeof HomeIcon; literal?: boolean }> = {
   index: { label: 'tabs.home', Icon: HomeIcon },
   history: { label: 'tabs.history', Icon: HistoryIcon },
+  // VeloTrack fork: not translated (literal label).
+  exercises: { label: 'Lifts', Icon: DumbbellIcon, literal: true },
   profile: { label: 'tabs.profile', Icon: ProfileIcon },
 };
 
@@ -97,7 +99,7 @@ export function TabBar({ state, navigation }: TabBarProps) {
                 numberOfLines={who ? 1 : undefined}
                 style={[styles.label, { color: tint }, who && styles.labelWho]}
               >
-                {who ? first : t(meta.label)}
+                {who ? first : meta.literal ? meta.label : t(meta.label)}
               </Text>
             </Pressable>
           );

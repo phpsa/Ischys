@@ -58,6 +58,8 @@ import { getLang } from '../../src/i18n/current';
 import { usesCommaDecimal } from '../../src/i18n/scripts';
 import { equipmentLabel } from '../../src/i18n/catalogNames';
 import { t } from '../../src/i18n';
+import { VbtSection } from '../../src/velocity/components/VbtSection';
+import { ExerciseBarCard } from '../../src/fork/ExerciseBarCard';
 
 type TabKey = 'about' | 'history' | 'charts';
 
@@ -228,16 +230,20 @@ export default function ExerciseDetail() {
         ) : tab === 'history' ? (
           <HistoryTab history={history} />
         ) : (
-          <ChartsTab
-            records={records}
-            charts={charts}
-            exerciseName={exercise?.name ?? ''}
-            range={range}
-            onRangeChange={(r) => {
-              setRange(r);
-              void setChartRange(r);
-            }}
-          />
+          <>
+            <ChartsTab
+              records={records}
+              charts={charts}
+              exerciseName={exercise?.name ?? ''}
+              range={range}
+              onRangeChange={(r) => {
+                setRange(r);
+                void setChartRange(r);
+              }}
+            />
+            {/* VeloTrack fork: velocity charts, same-weight comparison. */}
+            {id ? <VbtSection exerciseId={id} /> : null}
+          </>
         )}
       </ScrollView>
 
@@ -403,6 +409,9 @@ function AboutTab({ exercise, onAddMuscles }: { exercise: ExerciseOut | null; on
         />
         <ChipCard label={t('exerciseDetail.chipEquip')} value={equipmentLabel(exercise.equipment, getLang())} />
       </View>
+
+      {/* VeloTrack fork: per-exercise bar weight. */}
+      <ExerciseBarCard exerciseId={exercise.id} />
 
       <Text style={styles.sectionLabel}>{t('exerciseDetail.howTo')}</Text>
 

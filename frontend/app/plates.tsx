@@ -13,7 +13,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackChevronLeftIcon } from '../src/components/icons';
 import { SectionLabel } from '../src/components/SectionLabel';
-import { BAR_OPTIONS, defaultBarSetup, setupUnit, type BarSetup } from '../src/domain/plateMath';
+import {
+  BAR_OPTIONS,
+  defaultBarSetup,
+  FRACTIONAL_PLATES,
+  hasFractional,
+  setupUnit,
+  withFractional,
+  type BarSetup,
+} from '../src/domain/plateMath';
 import { getPlateSetup, setPlateSetup } from '../src/lib/plateSetup';
 import { localizeNumber } from '../src/domain/units';
 import { useWeightUnit } from '../src/lib/weightUnit';
@@ -134,6 +142,26 @@ export default function PlatesScreen() {
         </View>
         <Text style={styles.hint}>{t('plates.hint')}</Text>
 
+        {/* VeloTrack fork: fractional plates on/off. */}
+        <View style={[styles.card, { marginTop: 16 }]}>
+          <Pressable
+            style={[styles.plateRow, styles.plateRowLast]}
+            onPress={() => commit(withFractional(setup, !hasFractional(setup)))}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: hasFractional(setup) }}
+          >
+            <View>
+              <Text style={styles.plateKg}>Fractional plates</Text>
+              <Text style={styles.fracHint}>
+                {FRACTIONAL_PLATES[unit].map((k) => fmt(k)).join(' · ')} {unit}
+              </Text>
+            </View>
+            <View style={[styles.toggle, hasFractional(setup) && styles.toggleOn]}>
+              <View style={[styles.knob, hasFractional(setup) && styles.knobOn]} />
+            </View>
+          </Pressable>
+        </View>
+
         {loaded && (
           <Pressable
             onPress={() => commit(defaultBarSetup(unit))}
@@ -217,6 +245,12 @@ const styles = themed(() =>
     stepCountOff: { color: color.text3 },
 
     hint: { fontFamily: font.bodyRegular, fontSize: 13, color: color.text3, marginTop: -8 },
+
+    fracHint: { fontFamily: font.monoRegular, fontSize: 11, color: color.text3, marginTop: 2 },
+    toggle: { width: 44, height: 26, borderRadius: 13, backgroundColor: color.surface3, padding: 3 },
+    toggleOn: { backgroundColor: color.accent },
+    knob: { width: 20, height: 20, borderRadius: 10, backgroundColor: color.text1 },
+    knobOn: { transform: [{ translateX: 18 }] },
 
     reset: { marginTop: 28, alignItems: 'center', paddingVertical: 12 },
     resetText: { fontFamily: font.bodyMedium, fontSize: 14, color: color.text2 },

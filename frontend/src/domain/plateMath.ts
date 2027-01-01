@@ -73,9 +73,28 @@ export const DEFAULT_LB_BAR_SETUP: BarSetup = {
 
 /** Bars people actually train on in each unit, heaviest first. */
 export const BAR_OPTIONS: Record<Unit, number[]> = {
-  kg: [20, 15, 10],
+  kg: [25, 20, 15, 10], // VeloTrack fork: + 25 kg (powerlifting / squat bars)
   lb: [45, 35, 15],
 };
+
+/** VeloTrack fork: fractional (change) plates, toggled as a group on Bar & plates. */
+export const FRACTIONAL_PLATES: Record<Unit, number[]> = {
+  kg: [1, 0.5, 0.25],
+  lb: [1.25, 1, 0.5, 0.25],
+};
+
+export function hasFractional(setup: BarSetup): boolean {
+  const fr = FRACTIONAL_PLATES[setupUnit(setup)];
+  return setup.pairs.some((p) => fr.includes(p.kg));
+}
+
+/** Adds (one pair each, unless already listed) or removes the fractional plates. */
+export function withFractional(setup: BarSetup, on: boolean): BarSetup {
+  const fr = FRACTIONAL_PLATES[setupUnit(setup)];
+  const rest = setup.pairs.filter((p) => !fr.includes(p.kg));
+  const pairs = on ? [...rest, ...fr.map((kg) => ({ kg, count: 1 }))] : rest;
+  return { ...setup, pairs: pairs.sort((a, b) => b.kg - a.kg) };
+}
 
 /** The standard set for a unit — what a user who has saved nothing gets. */
 export function defaultBarSetup(unit: Unit): BarSetup {

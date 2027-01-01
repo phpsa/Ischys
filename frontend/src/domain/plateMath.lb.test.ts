@@ -42,7 +42,7 @@ test('each unit has its own default set and bar options, heaviest bar first', ()
   assert.equal(defaultBarSetup('kg'), DEFAULT_BAR_SETUP);
   assert.equal(defaultBarSetup('lb'), DEFAULT_LB_BAR_SETUP);
   assert.equal(setupUnit(DEFAULT_BAR_SETUP), 'kg');
-  assert.equal(BAR_OPTIONS.kg[0], 20);
+  assert.equal(BAR_OPTIONS.kg[0], 25);
   assert.equal(BAR_OPTIONS.lb[0], 45);
   assert.ok(BAR_OPTIONS.lb.includes(gym.barKg));
 });

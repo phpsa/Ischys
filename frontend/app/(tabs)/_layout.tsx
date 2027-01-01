@@ -78,6 +78,8 @@ export default function TabsLayout() {
       >
         <Tabs.Screen name="index" options={{ title: t('tabs.home') }} />
         <Tabs.Screen name="history" options={{ title: t('tabs.history') }} />
+        {/* VeloTrack fork: Exercises tab. */}
+        <Tabs.Screen name="exercises" options={{ title: 'Exercises' }} />
         <Tabs.Screen name="profile" options={{ title: t('tabs.profile') }} />
       </Tabs>
     </Animated.View>

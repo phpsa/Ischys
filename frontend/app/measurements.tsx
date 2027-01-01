@@ -40,6 +40,7 @@ import { syncBodyMeasurementsFromHealth } from '../src/lib/healthSync';
 import { color, font, themed } from '../src/theme/tokens';
 import { useThemed } from '../src/theme/ThemeProvider';
 import { t } from '../src/i18n';
+import { BodyFatCalc } from '../src/fork/BodyFatCalc';
 
 /** Sentence-case labels; the ids are camelCase and not for reading. */
 const labelOf = (metric: MetricId): string => t(`measurements.metric.${metric}`);
@@ -189,6 +190,13 @@ export default function MeasurementsScreen() {
               </View>
             </View>
           ))}
+          {/* VeloTrack fork: US Navy body-fat estimate → fills Body fat. */}
+          <BodyFatCalc
+            draft={draft}
+            latest={latest}
+            prefs={prefs}
+            onFill={(text) => setDraft((d) => ({ ...d, bodyFat: text }))}
+          />
         </ScrollView>
 
         <PressableScale style={styles.cta} onPress={() => void save()} accessibilityRole="button">

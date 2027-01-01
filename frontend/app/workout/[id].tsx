@@ -113,6 +113,7 @@ import { WarmupSheet } from '../../src/components/workout/WarmupSheet';
 import { SupersetSheet } from '../../src/components/workout/SupersetSheet';
 import type { RampRow } from '../../src/domain/warmupRamp';
 import { getPlateSetup } from '../../src/lib/plateSetup';
+import { getExerciseBarKg, setupForExercise } from '../../src/fork/exerciseBar';
 import {
   DEFAULT_BAR_SETUP,
   setupUnit,
@@ -168,6 +169,10 @@ import {
 } from '../../src/components/workout/types';
 import { useThemed } from '../../src/theme/ThemeProvider';
 import { profileNameLabel, workoutLabel } from '../../src/i18n/defaultLabels';
+// VeloTrack fork: the velocity module (src/velocity).
+import { useWorkoutVelocity } from '../../src/velocity/useWorkoutVelocity';
+import { SensorStrip } from '../../src/velocity/components/SensorStrip';
+import { SetVelocityLine } from '../../src/velocity/components/SetVelocityLine';
 
 const START_ELAPSED = 12 * 60 + 47; // seeded "12:47"
 const DEFAULT_REST = 120;
@@ -1605,7 +1610,8 @@ export default function ActiveWorkout() {
   const plateExercise = useMemo(() => {
     if (!focusedSet) return null;
     const ex = exercises.find((e) => e.id === focusedSet.exerciseId);
-    return ex && ex.equipment === 'barbell' ? ex : null;
+    // VeloTrack fork: an exercise with its own bar (log, axle…) gets plates too.
+    return ex && (ex.equipment === 'barbell' || getExerciseBarKg(ex.exerciseCatalogId) != null) ? ex : null;
   }, [focusedSet, exercises]);
 
   // What the user has typed so far, or what the row would log if they ticked it
@@ -1920,6 +1926,16 @@ export default function ActiveWorkout() {
   const statusText = status === 'active' ? t('workout.statusActive') : status;
   const restSheetExercise = exercises.find((e) => e.id === restSheetExId) ?? null;
 
+  // VeloTrack fork: RepOne sensor reps fill the next set; a quiet sensor ticks it.
+  const velocity = useWorkoutVelocity({
+    enabled: persist && !loading && status === 'active',
+    workoutId,
+    exercises,
+    unit: entryUnit,
+    onReps: (exId, setId, count) => editReps(exId, setId, String(count)),
+    onComplete: (exId, setId) => toggleDone(exId, setId),
+  });
+
   return (
     <View style={styles.root}>
       <WorkoutHeader
@@ -1979,6 +1995,14 @@ export default function ActiveWorkout() {
               <ActivityIndicator color={color.accent} />
             </View>
           )}
+
+          {persist && !loading && status === 'active' ? (
+            <SensorStrip
+              liveSetId={velocity.liveSetId}
+              secondsLeft={velocity.secondsLeft}
+              onCloseNow={velocity.closeNow}
+            />
+          ) : null}
 
           {!loading && exercises.length === 0 && <EmptyWorkout />}
 
@@ -2055,6 +2079,9 @@ export default function ActiveWorkout() {
               }
               supersetTag={supersetTagFor(ex.id)}
               restOverrideLabel={restLabelFor(ex.id)}
+              setFooter={(setId) => (
+                <SetVelocityLine setId={setId} live={velocity.liveSetId === setId} note={velocity.noteFor(setId)} />
+              )}
             />
             </View>
           ))}
@@ -2203,8 +2230,10 @@ export default function ActiveWorkout() {
           workingKg={warmupBase.kg}
           workingReps={warmupBase.reps}
           unit={entryUnit}
-          equipment={warmupExercise.equipment}
-          setup={plateSetup}
+          equipment={
+            getExerciseBarKg(warmupExercise.exerciseCatalogId) != null ? 'barbell' : warmupExercise.equipment
+          }
+          setup={setupForExercise(plateSetup, warmupExercise.exerciseCatalogId)}
           onInsert={(rows) => insertWarmups(warmupExercise.id, rows)}
           onClose={() => setWarmupExId(null)}
         />
@@ -2223,7 +2252,7 @@ export default function ActiveWorkout() {
       <PlateSheet
         visible={plateSheetOpen}
         targetKg={plateTargetKg}
-        setup={plateSetup}
+        setup={setupForExercise(plateSetup, plateExercise?.exerciseCatalogId)}
         onUse={(kgValue) => {
           // Kilograms from the calculator: shown in the entry unit, stored as given.
           if (focusedSet) {
