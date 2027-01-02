@@ -3,15 +3,15 @@
  * worked, with a breakdown on tap.
  *
  * The question it answers is "what am I neglecting", so the figure is not
- * heat-mapped: worked muscles climb a neutral grey ramp and the untouched ones
- * are what stand out, outlined in warning.
+ * heat-mapped: worked muscles climb shades of the theme accent and the
+ * untouched ones stay grey, outlined in warning.
  */
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { BodyMap } from '../src/components/BodyMap';
+import { BodyMap, MUSCLE_TINT } from '../src/components/BodyMap';
 import { DraggableSheet } from '../src/components/DraggableSheet';
 import { BackChevronLeftIcon, CloseIcon, FigureIcon } from '../src/components/icons';
 import { SectionLabel } from '../src/components/SectionLabel';
@@ -171,15 +171,7 @@ export default function MuscleMapScreen() {
         <View style={styles.legend}>
           {(['none', 'low', 'medium', 'high'] as const).map((tier) => (
             <View key={tier} style={styles.legendItem}>
-              <View
-                style={[
-                  styles.legendSwatch,
-                  {
-                    backgroundColor:
-                      tier === 'none' ? color.surface3 : tier === 'low' ? color.text3 : tier === 'medium' ? color.text2 : color.text1,
-                  },
-                ]}
-              />
+              <View style={[styles.legendSwatch, { backgroundColor: MUSCLE_TINT[tier] }]} />
               <Text style={styles.legendText}>
                 {tier === 'none' ? '0' : tier === 'low' ? '<5' : tier === 'medium' ? '5–9' : '10+'}
               </Text>

@@ -3,8 +3,8 @@
  *
  * Tinted by how much each region has been worked, and deliberately NOT a heat
  * map: the purpose is spotting what's been neglected, and a red-hot chest tells
- * you nothing you didn't already know. Worked regions climb a neutral grey
- * ramp; the ones that stand out are the untouched ones, outlined in warning.
+ * you nothing you didn't already know. Worked regions climb shades of the
+ * theme accent; untouched ones stay grey, outlined in warning.
  */
 import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -12,16 +12,21 @@ import Svg, { G, Path } from 'react-native-svg';
 
 import { BODY_ART, BODY_VIEWBOX, type BodyShape, type Figure } from '../data/bodyMap';
 import { isNeglected, tintFor, type MuscleTint } from '../domain/muscleMap';
-import { color, themed } from '../theme/tokens';
+import { color, themed, withAlpha } from '../theme/tokens';
 import { useThemed } from '../theme/ThemeProvider';
 
-/** Neutral ramp — more work reads as brighter, never as hotter. */
-const TINT: Record<MuscleTint, string> = themed(() => ({
+/**
+ * Shades of the theme's accent: more work reads as a fuller accent. Untouched
+ * regions stay neutral grey, so the gaps still stand out. Also used by the
+ * muscle-map legend.
+ */
+export const MUSCLE_TINT: Record<MuscleTint, string> = themed(() => ({
   none: color.surface3,
-  low: color.text3,
-  medium: color.text2,
-  high: color.text1,
+  low: withAlpha(color.accent, 0.35),
+  medium: withAlpha(color.accent, 0.65),
+  high: color.accent,
 }));
+const TINT = MUSCLE_TINT;
 
 /** The art stores one half of the body; this draws the other. */
 const MIRROR = `translate(${BODY_VIEWBOX.width},0) scale(-1,1)`;
@@ -73,7 +78,8 @@ export const BodyMap = memo(function BodyMap({
         key={`${s.name}-${i}-${isSelected ? 'sel' : neglected ? 'gap' : 'plain'}`}
         d={s.d}
         fill={preview ? color.text2 : isHidden ? color.surface2 : TINT[tintFor(sets)]}
-        stroke={isSelected ? color.accent : neglected ? color.warning : undefined}
+        // Selected is outlined in the text colour: the fill ramp is now the accent.
+        stroke={isSelected ? color.text1 : neglected ? color.warning : undefined}
         strokeWidth={isSelected ? 1.3 : neglected ? 0.8 : 0}
         strokeDasharray={neglected ? '2 1.6' : undefined}
         onPress={onPressRegion ? () => onPressRegion(s.m) : undefined}
